@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Can a 16 TiB Fourier step fit on a laptop? · alman-dft</title>
+  <meta name="description" content="Explore a finite implementation of Josh Alman’s DFT construction. Change the order, disable the correction and compare the result with direct summation.">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="experiment.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+<main>
+  <nav aria-label="Project">
+    <a class="wordmark" href="#top" id="top">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.8" aria-hidden="true">
+        <path d="M2 16h3c3 0 3-12 6-12s2 24 5 24 2-20 5-20 2 8 5 8h4"/>
+      </svg>alman-dft
+    </a>
+    <a class="jump" href="#native">Run locally <span>↓</span></a>
+  </nav>
+  <header>
+    <div>
+      <div class="eyebrow">A Fourier experiment</div>
+      <h1>Can a <em id="title-size">16 TiB</em> step<br>fit on a laptop?</h1>
+    </div>
+    <p>One phase in a direct expansion of Alman’s Fourier construction has five indices. We can express it as shifts of frequency rows, then work on a few rows at a time.</p>
+  </header>
+  <section class="experiment" aria-label="Interactive Fourier experiment">
+    <div class="controls">
+      <div class="side">
+        <span class="label">Order <i>m</i></span>
+        <div id="sizes" role="group" aria-label="Choose side length"></div>
+      </div>
+      <button id="shuffle" class="text-button"><span aria-hidden="true">⤨</span> New signal</button>
+    </div>
+    <div class="stage">
+      <div class="plot-heading">
+        <span id="shape">256 × 256 complex input</span>
+        <span class="status" role="status" id="state">Computing…</span>
+      </div>
+      <div class="plots">
+        <figure><canvas id="signal" aria-label="Input amplitude"></canvas><figcaption><b>01</b> Input</figcaption></figure>
+        <span class="arrow" aria-hidden="true">→</span>
+        <figure><canvas id="shear" aria-label="Frequency rows after the shear"></canvas><figcaption><b>02</b> Row shift</figcaption></figure>
+        <span class="arrow" aria-hidden="true">→</span>
+        <figure><canvas id="answer" aria-label="Computed Fourier magnitude"></canvas><figcaption><b>03</b> Output</figcaption></figure>
+      </div>
+      <div class="switchboard">
+        <div class="switch-group">
+          <button role="switch" aria-label="Triangular correction" aria-checked="true" id="toggle"><span></span></button>
+          <label for="toggle">Correction <strong id="togname">on</strong></label>
+        </div>
+        <div class="error-line"><span>Relative L₂ error</span> <output id="err" aria-live="polite">…</output></div>
+      </div>
+    </div>
+    <p class="explain" id="explain">The browser checks its result against a separate direct calculation.</p>
+    <div class="counts">
+      <div><span>Explicit cell state</span><strong id="explicit">16 TiB</strong><small><i>m</i>⁵ complex values</small></div>
+      <div><span>One data plane</span><strong id="plane">1 MiB</strong><small><i>m</i>² complex values</small></div>
+      <div><span>Native control block</span><strong id="control">128 KiB</strong><small id="rows">4 frequency rows</small></div>
+    </div>
+    <p class="foot">These are individual array sizes at 16 bytes per complex value. The program also needs input, output and working buffers. The explicit size is calculated from the shape. Your browser never allocates that array.</p>
+  </section>
+
+  <section id="native">
+    <div class="eyebrow">The native experiment</div>
+    <h2>Check it on your machine.</h2>
+    <p>The C++ program runs the folded circuit twice and checks it by direct summation. The optional benchmark compares the same transform with a tuned, single-threaded FFTW plan.</p>
+    <div class="code"><pre id="commands"></pre><button id="copy">Copy</button></div>
+    <p class="foot" id="clipboard" role="status">Run from the repository root with CMake and a C++20 compiler. The benchmark also needs FFTW 3 and pkg-config.</p>
+    <div class="replay">
+      <button id="download" disabled>Save this signal ↓</button>
+      <div><p>The commands above use random samples. To check the exact input shown here, save it in the project folder and run</p>
+      <code id="replay"></code></div>
+    </div>
+    <details>
+      <summary>What is the browser running?</summary>
+      <p>This is an independent JavaScript calculation of a square transform. The middle panel shows the shifted rows in a partial Fourier basis. The output is centered for display. Brightness represents magnitude with a separate scale per image.</p>
+      <p>The browser evaluates the correction’s effect on a second copy in closed form. The C++ folded path propagates both copies through the row circuit. Both comparisons use the unnormalized forward transform and divide the norm of the difference by the norm of the reference.</p>
+      <p>A small error here checks the chosen input. This experiment makes no claim about achieving the paper’s asymptotic circuit size or beating FFTW.</p>
+    </details>
+    <details>
+      <summary>Where do the five indices come from?</summary>
+      <p>In the explicit test, two coordinates index the signal and three index auxiliary cells in a finite instance of Appendix E.2. Each coordinate has <i>m</i> possible values. The full square array of signal data still has just <i>m</i>² entries. The memory estimate describes this particular expansion and is no lower bound.</p>
+      <p>After a Fourier transform on the second coordinate, the three displacements in equation E.3 return the cells to their initial values. Their net action on row η is a circular translation by η positions. The folded path also accounts for the extra terms that mix the two copies.</p>
+    </details>
+  </section>
+  <footer>
+    <span>alman-dft · C++20</span>
+    <a href="https://hexagonmath.org/pdf/2612.12732v1#page=22" target="_blank" rel="noopener">Read Alman’s paper ↗</a>
+  </footer>
+</main>
+</body>
+</html>
