@@ -1,6 +1,6 @@
 # Can a trick from Alman’s DFT beat FFTW?
 
-We implemented two ideas from [Josh Alman’s Fourier algorithm](https://hexagonmath.org/pdf/2612.12732v1) in C++20. At **256 × 256** on an Apple M4 Max, our row shift took **312 µs** against **336 µs** for Homebrew [FFTW](https://www.fftw.org/). Our conventional FFT took **261 µs** and FFTW with ARM’s NEON vector routines took **223 µs**. Both beat the row shift at all three sizes.
+We tested a row shift from [Josh Alman’s DFT paper](https://hexagonmath.org/pdf/2612.12732v1) in C++20. It lost to FFTW at all three sizes with NEON enabled. **The conventional FFT we wrote as a control beat [FFTW](https://www.fftw.org/) at 256 × 256.** On an Apple M4 Max it took **204 µs**, ahead of FFTW at **223 µs** and our row shift at **267 µs**. FFTW won at 128 × 128 and 512 × 512.
 
 [**Try the interactive demo →**](https://shmulc8.github.io/alman-dft/index.html) · [Run the benchmark](#run-it) · [Reproduce the tables](BENCHMARKS.md)
 
@@ -12,16 +12,15 @@ In December 2026, [Alman](https://hexagonmath.org/pdf/2612.12732v1#page=1) showe
 
 ## How fast is it?
 
-| Complex 2D DFT | 128 × 128 | 256 × 256 | 512 × 512 |
+| Complex 2D DFT · all with Arm NEON | 128 × 128 | 256 × 256 | 512 × 512 |
 |---|---:|---:|---:|
-| Row shift | 77.2 µs | 312.2 µs | 1.89 ms |
-| Conventional C++ FFT | 63.0 µs | 261.1 µs | 1.34 ms |
-| FFTW · Homebrew | 72.8 µs | 335.8 µs | 1.55 ms |
-| FFTW · NEON | **47.6 µs** | **223.0 µs** | **1.03 ms** |
+| Row shift | 67.6 µs | 267.2 µs | 1.70 ms |
+| Conventional C++ FFT | 51.8 µs | **203.9 µs** | 1.11 ms |
+| FFTW | **48.0 µs** | 222.8 µs | **1.04 ms** |
 
-Single thread, complex doubles, FFTW 3.3.11 with `PATIENT`, planning excluded. Medians of seven fresh processes per size and build. Lower is better. [Other planners](BENCHMARKS.md#does-the-fftw-planner-matter) gave different timings.
+Single thread, complex doubles, FFTW 3.3.11 with `PATIENT`, planning excluded. Medians of seven fresh processes per size. At each size the winner was the same in all seven runs.
 
-Our conventional row-and-column FFT uses [the same C++ building blocks](src/square_ops.hpp) as the row shift. It also beat Homebrew FFTW, so the shift wasn’t necessary for that win. In a [separate test](BENCHMARKS.md#how-to-compare-fftw-with-and-without-neon-on-apple-silicon), changing one FFTW build option reversed the result in all five runs.
+The row shift initially beat our Homebrew FFTW at 256 × 256. [Changing one FFTW build flag](BENCHMARKS.md#how-to-compare-fftw-with-and-without-neon-on-apple-silicon) enabled its NEON vector routines and reversed the result. Then Codex wrote [the same NEON butterfly](src/square_ops.hpp) for both of our C++ FFTs. Only the conventional row-and-column FFT beat that FFTW build, and only at 256 × 256. [See the controls and planner checks](BENCHMARKS.md#neon-in-both-implementations).
 
 ## What did we implement?
 
@@ -33,26 +32,26 @@ Both compute every DFT output. The row shift still takes $O(N\log N)$ work for $
 
 ## What did we optimize?
 
-| Cumulative changes to the row shift | 256 × 256 |
+| Cumulative changes to the portable row shift | 256 × 256 |
 |---|---:|
 | Write the frequency rows in order, copy the rotated grid, then restore FFT order | 436.9 µs |
 | Keep the FFT’s internal order and look up each row’s rotation | 387.8 µs |
 | Multiply by the final phase factors while transposing the grid | 350.4 µs |
 | Rotate two or four rows at a time inside the FFT passes | 311.8 µs |
 
-Each row adds one optimization to the same algorithm. Together they cut execution time by **28.6%**. With either of the last two optimizations [tested alone](BENCHMARKS.md), the row shift still lost to Homebrew FFTW.
+Together these changes cut execution time by **28.6%** before the explicit NEON optimization. [The individual controls](BENCHMARKS.md#timing-protocol-controls-and-all-three-sizes) isolate what each step saved.
 
 ## Run it
 
-Install CMake 3.20+, a C++20 compiler, FFTW 3 and `pkg-config`. Then run the following from the repository root.
+Install CMake 3.20+, a C++20 compiler, FFTW 3 and `pkg-config`. Run from the repository root. On Apple silicon, add `-DALMAN_NEON=ON` to the first command for the explicit NEON code. [FFTW needs its own NEON build](BENCHMARKS.md#neon-in-both-implementations).
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
-./build/alman_controls --pair 256 --patient --plan
+./build/alman_controls --pair 256 --patient --quick --plan
 ```
 
-A `ratio_to_fftw` below 1 means that method won. Try `128` or `512`, or run `./build/alman ablate 4` to check the correction. On our 4 × 4 input it reduced relative L₂ error from **8.53** to **4.29 × 10⁻¹⁶**. The browser uses a different input.
+A `ratio_to_fftw` below 1 means that method won. Drop `--quick` for the optimization steps. Try `128` or `512`, or run `./build/alman ablate 4` to check the correction. On our 4 × 4 input it reduced relative L₂ error from **8.53** to **4.29 × 10⁻¹⁶**. The browser uses a different input.
 
 The core also builds without FFTW. Run `ctest --test-dir build --output-on-failure` to check it. Node.js enables a comparison with the independent browser implementation.
 

@@ -42,7 +42,7 @@ header > div strong { white-space:nowrap }
 .timings strong { font-weight:650;color:var(--accent) }
 .timings p,.timings a { font-size:13px;line-height:1.55 }
 .timings p { border-top:1px solid var(--line);padding:11px 0 6px }
-.timings a,.context a,#load-error a { color:var(--accent);text-decoration:underline;text-underline-offset:3px }
+.timings a,.context a,#native>p a,#load-error a { color:var(--accent);text-decoration:underline;text-underline-offset:3px }
 .context,.intro { display:grid;grid-template-columns:1fr 2fr;gap:28px;align-items:start;border-top:1px solid var(--line);padding:30px 0 }
 .context h2,.intro h2 { font-size:clamp(28px,3vw,34px);line-height:1.08;letter-spacing:-.05em }
 .context p,.intro p { font-size:16px }

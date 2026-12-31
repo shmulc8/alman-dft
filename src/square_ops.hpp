@@ -1,5 +1,12 @@
 #pragma once
 #include "alman/types.hpp"
+#if defined(ALMAN_NEON)
+#if !defined(__aarch64__) || !defined(__ARM_NEON) || !defined(__ARM_FEATURE_COMPLEX)
+#error "ALMAN_NEON requires an AArch64 target with Armv8.3-A complex arithmetic"
+#else
+#include <arm_neon.h>
+#endif
+#endif
 
 namespace alman::dyadic::square_ops {
 inline Index reversed(Index x, Index n) {
@@ -21,6 +28,62 @@ inline C multiply(C a, C b) {
 inline C rot(C a) {
     return {-a.imag(), a.real()};
 }
+#if defined(ALMAN_NEON) && defined(__ARM_FEATURE_COMPLEX) && defined(__aarch64__) &&               \
+    defined(__ARM_NEON)
+namespace neon {
+// One vector holds the real and imaginary parts of one complex double.
+using V = float64x2_t;
+inline V load(const C* x) {
+    return vld1q_f64(reinterpret_cast<const double*>(x));
+}
+inline void store(C* x, V value) {
+    vst1q_f64(reinterpret_cast<double*>(x), value);
+}
+inline V product(V x, V y) {
+    // Accumulate the imaginary part first, as in the FMA path of multiply().
+    auto imaginary = vcmlaq_rot90_f64(vdupq_n_f64(0.0), x, y);
+    return vcmlaq_f64(imaginary, x, y);
+}
+} // namespace neon
+
+template <bool inverse, bool unity>
+inline void group4(C* a, C* b, C* c, C* d, Index m, C p, C q, C r) {
+    if constexpr (inverse) {
+        p = std::conj(p);
+        q = std::conj(q);
+        r = std::conj(r);
+    }
+    const auto w1 = neon::load(&p), w2 = neon::load(&q), w3 = neon::load(&r);
+    for (Index j = 0; j < m; ++j) {
+        auto u = neon::load(a + j), v = neon::load(b + j), s = neon::load(c + j),
+             t = neon::load(d + j);
+        if constexpr (inverse) {
+            if constexpr (!unity) {
+                v = neon::product(v, w2);
+                s = neon::product(s, w1);
+                t = neon::product(t, w3);
+            }
+            auto a0 = u + v, a1 = u - v, a2 = s + t, a3 = s - t;
+            neon::store(a + j, a0 + a2);
+            neon::store(b + j, vcaddq_rot90_f64(a1, a3));
+            neon::store(c + j, a0 - a2);
+            neon::store(d + j, vcaddq_rot270_f64(a1, a3));
+        } else {
+            auto a0 = u + s, a1 = v + t, a2 = u - s, a3 = v - t;
+            auto x = a0 - a1, y = vcaddq_rot270_f64(a2, a3), z = vcaddq_rot90_f64(a2, a3);
+            neon::store(a + j, a0 + a1);
+            if constexpr (!unity) {
+                x = neon::product(x, w2);
+                y = neon::product(y, w1);
+                z = neon::product(z, w3);
+            }
+            neon::store(b + j, x);
+            neon::store(c + j, y);
+            neon::store(d + j, z);
+        }
+    }
+}
+#else
 template <bool inverse, bool unity>
 inline void group4(C* a, C* b, C* c, C* d, Index m, C p, C q, C r) {
     for (Index j = 0; j < m; j++) {
@@ -51,6 +114,7 @@ inline void group4(C* a, C* b, C* c, C* d, Index m, C p, C q, C r) {
         }
     }
 }
+#endif
 template <bool inverse, Index Side = 0, bool center_stage = false, Index Width = Side>
 void sweep(C* x, Index order, const Vec& roots) {
     const Index m = Side ? Side : order;

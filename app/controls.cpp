@@ -162,9 +162,15 @@ template <Index M> void compare_controls(const Options& cfg, const Vec& x) {
     Vec y(M * M);
     FFTW ref(x, cfg.flags | (cfg.no_simd ? FFTW_NO_SIMD : 0), M);
     std::string planner = cfg.plan + (cfg.no_simd ? "-no-simd" : "");
-    if (!cfg.verify)
+    if (!cfg.verify) {
+#if defined(ALMAN_NEON)
+        std::cerr << "C++ radix-4 butterflies: explicit complex NEON\n";
+#else
+        std::cerr << "C++ radix-4 butterflies: portable (compiler vectorization allowed)\n";
+#endif
         std::cerr << fftw_version << " | " << planner << " | M=" << M << " | seed=" << cfg.seed
                   << " | setup_ms=" << ref.setup / 1e6 << "\n";
+    }
     if (cfg.print_plan) {
         char* description = fftw_sprint_plan(ref.plan);
         if (description) {

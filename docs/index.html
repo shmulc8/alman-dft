@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%230a1c23%22%20rx%3D%226%22/%3E%3Cpath%20stroke%3D%22%238ef0c6%22%20fill%3D%22none%22%20stroke-width%3D%222.5%22%20d%3D%22M2%2016h3c3%200%203-12%206-12s2%2024%205%2024%202-20%205-20%202%208%205%208h4%22/%3E%3C/svg%3E">
   <title>Can a trick from Alman’s DFT beat FFTW? · alman-dft</title>
-  <meta name="description" content="A C++ row shift beat Homebrew FFTW at one size. NEON changed the result. Compare the implementations and try the Fourier transform in your browser.">
-  <link rel="stylesheet" href="style.css?v=3">
+  <meta name="description" content="The conventional FFT we wrote as a control beat NEON-enabled FFTW at 256 × 256 on an M4 Max. Compare all three sizes and try the row shift in your browser.">
+  <link rel="stylesheet" href="style.css?v=4">
   <script defer src="experiment.js?v=3"></script>
   <script defer src="ui.js?v=3"></script>
 </head>
@@ -28,20 +28,19 @@
     <div>
       <div class="eyebrow">A C++20 Fourier experiment</div>
       <h1>Can a trick from <br>Alman’s DFT <br>beat <em>FFTW?</em></h1>
-      <p>At <strong>256 × 256</strong> our C++ row shift took <strong>312 µs</strong> against <strong>336 µs</strong> for Homebrew FFTW. Our conventional FFT took <strong>261 µs</strong>. FFTW with ARM’s NEON vector routines took <strong>223 µs</strong>.</p>
+      <p>With NEON enabled, the row shift lost. Our <strong>conventional FFT</strong> won at one size. At <strong>256 × 256</strong> on an M4 Max it took <strong>204 µs</strong>, ahead of FFTW at <strong>223 µs</strong> and the row shift at <strong>267 µs</strong>. FFTW won at both other sizes.</p>
     </div>
     <section class="timings" aria-label="Native benchmark">
       <table>
         <caption>M4 Max · microseconds · lower is better</caption>
         <thead><tr><th scope="col">2D DFT</th><th scope="col" aria-label="128 by 128">128²</th><th scope="col" aria-label="256 by 256">256²</th><th scope="col" aria-label="512 by 512">512²</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Row shift</th><td>77.2</td><td>312.2</td><td>1,891</td></tr>
-          <tr><th scope="row">Row + column</th><td>63.0</td><td>261.1</td><td>1,339</td></tr>
-          <tr><th scope="row">FFTW · Homebrew</th><td>72.8</td><td>335.8</td><td>1,550</td></tr>
-          <tr class="winning"><th scope="row">FFTW · NEON</th><td><strong>47.6</strong></td><td><strong>223.0</strong></td><td><strong>1,029</strong></td></tr>
+          <tr><th scope="row">Row shift</th><td>67.6</td><td>267.2</td><td>1,698</td></tr>
+          <tr><th scope="row">Row + column</th><td>51.8</td><td class="winning"><strong>203.9</strong></td><td>1,109</td></tr>
+          <tr><th scope="row">FFTW</th><td class="winning"><strong>48.0</strong></td><td>222.8</td><td class="winning"><strong>1,041</strong></td></tr>
         </tbody>
       </table>
-      <p>Single thread · complex doubles · FFTW 3.3.11 · PATIENT</p>
+      <p>All with NEON · one thread · complex doubles · FFTW 3.3.11 PATIENT · seven runs per size</p>
       <a href="https://github.com/shmulc8/alman-dft#how-fast-is-it">See the full benchmark ↗</a>
     </section>
   </header>
@@ -49,8 +48,8 @@
     <h2>What changed?</h2>
     <div>
       <p>The discrete Fourier transform (DFT) finds the frequencies in a signal. The <a href="https://doi.org/10.1090/S0025-5718-1965-0178586-1">1965 fast Fourier transform</a> (FFT) computes the same result in O(N log N) operations for power-of-two lengths. In December 2026, <a href="https://hexagonmath.org/pdf/2612.12732v1">Alman</a> showed that O(N √(log N)) gates suffice in a linear circuit.</p>
-      <p>We used a row shift from the proof inside an O(N log N) FFT. At all three sizes, our conventional row-and-column FFT beat the shift using the same C++ routines. FFTW with NEON beat both.</p>
-      <p>In a separate check we changed one FFTW build option. At 256 × 256, FFTW went from <strong>340 µs to 223 µs</strong> with NEON. Our code stayed at <strong>314 µs</strong>.</p>
+      <p>We tried a row shift from the proof inside an O(N log N) FFT. Initially it beat our Homebrew FFTW at 256 × 256. In a separate test, enabling FFTW’s Arm NEON routines cut its time from <strong>340 µs to 223 µs</strong>. Our row shift stayed at <strong>314 µs</strong>.</p>
+      <p>Codex then wrote <a href="https://github.com/shmulc8/alman-dft/blob/main/src/square_ops.hpp">one NEON kernel</a> for both C++ implementations. The conventional row-and-column FFT beat the row shift at all three sizes. Only at 256 × 256 did it also beat FFTW.</p>
     </div>
   </section>
   <section class="experiment" aria-label="Interactive Fourier experiment">
@@ -106,6 +105,7 @@
     <div class="eyebrow">The native experiment</div>
     <h2>Check it on your machine.</h2>
     <p>The first command after the build tests the correction at the selected size. The second compares the row shift, a conventional FFT and your FFTW build at 256 × 256. The timings above come from C++. Your browser runs the visual experiment locally.</p>
+    <p>On Apple silicon, add <code>-DALMAN_NEON=ON</code> to the first command for the explicit NEON kernel. <a href="https://github.com/shmulc8/alman-dft/blob/main/BENCHMARKS.md#neon-in-both-implementations">FFTW needs a separate NEON build ↗</a></p>
     <div class="code"><pre id="commands"></pre><button id="copy">Copy</button></div>
     <p class="foot" id="clipboard" role="status">Run from the repository root with CMake and a C++20 compiler. The benchmark also needs FFTW 3 and pkg-config.</p>
     <div class="replay">
@@ -122,7 +122,7 @@
         <li><span>Combine scaling and transpose</span><b>350.4 µs</b><i style="width:80.19%"></i></li>
         <li><span>Fuse the shift into the FFTs</span><b>311.8 µs</b><i style="width:71.36%"></i></li>
       </ol>
-      <p>Each line adds one optimization at 256 × 256. The variants use the same row-shift identity and preallocated scratch space. <a href="https://github.com/shmulc8/alman-dft/blob/main/BENCHMARKS.md">See the control runs ↗</a></p>
+      <p>Each line adds one optimization at 256 × 256 in the portable build, before adding explicit NEON. The variants use the same row-shift identity and preallocated scratch space. <a href="https://github.com/shmulc8/alman-dft/blob/main/BENCHMARKS.md">See the control runs ↗</a></p>
     </details>
     <details>
       <summary>Did you run the full DFT?</summary>

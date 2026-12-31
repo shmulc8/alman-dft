@@ -4,11 +4,56 @@
 
 Run the commands from the repository root after [building the project](README.md#run-it).
 
+## NEON in both implementations
+
+The README compares three single-threaded 2D FFTs on one Apple M4 Max running macOS 26.7.4. We used Apple Clang 21 in Release mode and FFTW 3.3.11 with its NEON routines enabled. All three compute every output from the same complex doubles. We timed repeated execution with warm buffers, excluding planning and setup.
+
+Both C++ algorithms share [the same radix-4 butterfly](src/square_ops.hpp). The default build lets the compiler vectorize it. With `-DALMAN_NEON=ON`, the butterfly uses explicit Arm complex multiply-adds and rotations. Each vector holds a real and imaginary part. The tile size, data layout and algorithms stay the same. FFTW chooses its own plan independently.
+
+| C++ build | Timed routine | 128 × 128 | 256 × 256 | 512 × 512 |
+|---|---|---:|---:|---:|
+| Portable | Row shift | 77.8 µs | 314.7 µs | 1,890.0 µs |
+| Portable | Conventional FFT | 63.5 µs | 262.9 µs | 1,351.6 µs |
+| Portable | FFTW with NEON | 47.9 µs | 223.7 µs | 1,052.6 µs |
+| Explicit NEON | Row shift | 67.6 µs | 267.2 µs | 1,697.9 µs |
+| Explicit NEON | Conventional FFT | 51.8 µs | **203.9 µs** | 1,109.2 µs |
+| Explicit NEON | FFTW with NEON | **48.0 µs** | 222.8 µs | **1,041.5 µs** |
+
+The two FFTW rows use the same library. Each appears alongside the C++ build it ran against. Each process creates a new `PATIENT` plan. For each seed we shuffled the sizes and the order of the two binaries. The driver shuffles methods within each of 11 rounds, targeting at least 40 ms per batch. Cells show the median of seven process medians on fresh seeds 81–87. We selected the kernel in preliminary runs. The largest recorded relative L₂ error against FFTW in the 42 processes was below $4.9\times10^{-16}$.
+
+At 256 × 256 the conventional FFT with explicit NEON used 8.4–10.4% less time than FFTW across the seven paired runs. It also won five of five new runs with `EXHAUSTIVE` planning, with medians of 204.1 µs for the conventional FFT, 223.5 µs for FFTW and 267.9 µs for the row shift. FFTW won every `PATIENT` run at 128 × 128 and 512 × 512. The C++ loops specialize for each size at compile time. This comparison covers these implementations on this CPU.
+
+### Reproduce the NEON comparison
+
+Install the dependencies in [Run it](README.md#run-it). The optional C++ path requires an AArch64 target with Armv8.3-A complex arithmetic. It has no runtime CPU dispatch. The commands below use the NEON build from [the macOS setup](#how-to-compare-fftw-with-and-without-neon-on-apple-silicon). Run that setup first and keep the same shell so `$root/enable/lib` points to the NEON build. The installed FFTW headers and library must also be visible to `pkg-config`.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DALMAN_NEON=OFF
+cmake -S . -B build-neon -DCMAKE_BUILD_TYPE=Release -DALMAN_NEON=ON
+cmake --build build -j
+cmake --build build-neon -j
+ctest --test-dir build-neon --output-on-failure
+for seed in 81 82 83 84 85 86 87; do
+  for side in 128 256 512; do
+    for dir in build build-neon; do
+      DYLD_LIBRARY_PATH="$root/enable/lib" "./$dir/alman_controls" \
+        --pair "$side" --seed "$seed" --patient --quick --plan
+    done
+  done
+done
+for seed in 91 92 93 94 95; do
+  DYLD_LIBRARY_PATH="$root/enable/lib" ./build-neon/alman_controls \
+    --pair 256 --seed "$seed" --exhaustive --quick --plan
+done
+```
+
+The loop lists the same cases in a fixed order for convenience. Confirm the C++ butterfly choice on stderr, `fftw-3.3.11-neon` in the version and `_neon` in the plan. Add `--raw` for each batch. The following experiments use the default C++ build.
+
 ## Timing protocol, controls and all three sizes
 
 Apple M4 Max, macOS 26.7.4, Apple Clang 21, CMake Release, FFTW 3.3.11. All methods compute unnormalized forward transforms on the same complex doubles with separate input and output buffers. The [driver](app/controls.cpp) validates the output before and after timing. Planning and calibration are excluded. These are repeated transforms with warm buffers.
 
-For each size and build we launched seven processes with seeds 31–37. Each process times 11 batches per method in shuffled order, targeting at least 40 ms per batch. Tables report the median of the seven process medians. The C++ rows come from the Homebrew runs. FFTW’s two rows come from separate runs with the indicated library. The NEON build beat the row shift in all 21 comparisons. The highest relative L₂ error against FFTW in the 49 processes was below $5.1\times 10^{-16}$.
+For each size and build we launched seven processes with seeds 31–37. Each process times 11 batches per method in shuffled order, targeting at least 40 ms per batch. Tables report the median of the seven process medians. In this earlier comparison the C++ rows came from the Homebrew runs. FFTW’s two rows came from separate runs with the indicated library. The NEON build beat the row shift in all 21 comparisons. The highest relative L₂ error against FFTW in the 49 processes was below $5.1\times 10^{-16}$.
 
 ```sh
 for seed in 31 32 33 34 35 36 37; do
@@ -23,6 +68,13 @@ done
 ```
 
 `--quick` compares FFTW, `stream` and `rowcol`. Omit it for the optimization steps. Add `--raw` to keep batch times. Use `--plan` to see the linked FFTW version and the selected routines.
+
+| Portable comparison | 128 × 128 | 256 × 256 | 512 × 512 |
+|---|---:|---:|---:|
+| Row shift | 77.2 µs | 312.2 µs | 1.89 ms |
+| Conventional C++ FFT | 63.0 µs | 261.1 µs | 1.34 ms |
+| FFTW · Homebrew | 72.8 µs | 335.8 µs | 1.55 ms |
+| FFTW · NEON | 47.6 µs | 223.0 µs | 1.03 ms |
 
 The [conventional control](app/controls.cpp) transforms eight rows at a time. It combines the first column butterflies with loading those rows. It uses the [same radix-2 and radix-4 operations](src/square_ops.hpp) as our row-shift code. We chose the eight-row tile in preliminary runs and timed the final implementations on new seeds.
 
@@ -41,7 +93,7 @@ The [conventional control](app/controls.cpp) transforms eight rows at a time. It
 
 With separate scaling and transposition, fusing the rotation saved 39.2 µs. With those output steps already fused, it saved 38.6 µs. The in-place control also keeps both FFT passes in the output grid, but rotates rows in between. It took 347.3 µs. The combined implementation beat the Homebrew plan in all seven runs. Neither individual fusion did so in any of the seven.
 
-The four row-shift variants in the README reuse preallocated scratch. The first is a literal implementation of the shift identity using FFTs, distinct from evaluating every DFT sum directly. The public `stream` call also allocates a small workspace and updates counters. The conventional FFT uses a preallocated tile. Timing differences between versions include the memory layout, data movement and compiler decisions. The measurements say which implementation won on this machine. They do not establish an advantage for one mathematical identity across CPUs.
+The four portable row-shift variants in the README reuse preallocated scratch. The first is a literal implementation of the shift identity using FFTs, distinct from evaluating every DFT sum directly. The public `stream` call also allocates a small workspace and updates counters. The conventional FFT uses a preallocated tile. Timing differences between versions include the memory layout, data movement and compiler decisions. The measurements say which implementation won on this machine. They do not establish an advantage for one mathematical identity across CPUs.
 
 ## How to compare FFTW with and without NEON on Apple silicon
 
@@ -105,7 +157,7 @@ Yes. At 256 × 256 even the NEON build lost to the row shift with `ESTIMATE`. Wi
 | `PATIENT` | 335.4 µs | 222.3 µs | 312.7 µs | 261.2 µs |
 | `EXHAUSTIVE` | 333.7 µs | 222.1 µs | 312.2 µs | 261.3 µs |
 
-We timed the C++ columns alongside the NEON build. We used five processes per build and setting with seeds 41–45, except for `EXHAUSTIVE`, which used three with seeds 51–53. Batch settings match the main table. This separate set of runs explains the small differences from the README.
+We timed the C++ columns alongside the NEON build. We used five processes per build and setting with seeds 41–45, except for `EXHAUSTIVE`, which used three with seeds 51–53. Batch settings match the main table. These C++ timings use the portable build, before adding explicit NEON intrinsics.
 
 ```sh
 for planner in estimate measure patient exhaustive; do
