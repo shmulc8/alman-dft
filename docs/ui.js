@@ -41,7 +41,7 @@
     byId('state').textContent=error<1e-9?'Matches direct DFT':!shifted?'Shift skipped':!enabled?'Leakage visible':'Mismatch';
     byId('explain').textContent=!shifted?
       'The two transforms along the same axis now cancel. Turn the row shift back on to recover the missing step.':
-      enabled?'The separate two-copy circuit needs a correction. Switch it off to see the first copy leak into the second.':
+      enabled?'The folded circuit pairs the signal with a reversed copy. Switch off Correction to see the first signal leak into the second.':
       'Part of the first signal leaked into the second copy. Turn correction back on to recover the transform.';
     draw(byId('shear'),shifted?result.moved:result.partial,false,true);
     draw(byId('answer'),!shifted?result.unshifted:enabled?result.corrected:result.uncorrected,true,true);
@@ -64,7 +64,7 @@
       'cmake -S . -B build -DCMAKE_BUILD_TYPE=Release',
       'cmake --build build -j',
       './build/alman ablate '+m+' --mode folded',
-      './build/alman_bench --pair '+m+' --mode stream --patient --samples 11 --ms 40'
+      './build/alman_controls --pair 256 --patient --quick --plan'
     ].join('\n');
     requestAnimationFrame(()=>setTimeout(()=>{
       if(current!==job)return;

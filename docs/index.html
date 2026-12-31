@@ -6,10 +6,10 @@
   <meta name="color-scheme" content="light">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%230a1c23%22%20rx%3D%226%22/%3E%3Cpath%20stroke%3D%22%238ef0c6%22%20fill%3D%22none%22%20stroke-width%3D%222.5%22%20d%3D%22M2%2016h3c3%200%203-12%206-12s2%2024%205%2024%202-20%205-20%202%208%205%208h4%22/%3E%3C/svg%3E">
   <title>Can a trick from Alman’s DFT beat FFTW? · alman-dft</title>
-  <meta name="description" content="Compare a C++ Fourier kernel with FFTW at three sizes, then turn off its row shift in your browser and see what breaks.">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="experiment.js?v=2"></script>
-  <script defer src="ui.js?v=2"></script>
+  <meta name="description" content="A C++ row shift beat Homebrew FFTW at one size. NEON changed the result. Compare the implementations and try the Fourier transform in your browser.">
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="experiment.js?v=3"></script>
+  <script defer src="ui.js?v=3"></script>
 </head>
 <body>
 <main>
@@ -28,33 +28,35 @@
     <div>
       <div class="eyebrow">A C++20 Fourier experiment</div>
       <h1>Can a trick from <br>Alman’s DFT <br>beat <em>FFTW?</em></h1>
-      <p>We implemented key steps of Josh Alman’s Fourier algorithm in C++20 and benchmarked them against FFTW, an optimized FFT library. The row-shift kernel won at <strong>256 × 256</strong>.</p>
+      <p>At <strong>256 × 256</strong> our C++ row shift took <strong>312 µs</strong> against <strong>336 µs</strong> for Homebrew FFTW. Our conventional FFT took <strong>261 µs</strong>. FFTW with ARM’s NEON vector routines took <strong>223 µs</strong>.</p>
     </div>
     <section class="timings" aria-label="Native benchmark">
       <table>
-        <caption>Apple M4 Max · Lower is better</caption>
-        <thead><tr><th scope="col">Size</th><th scope="col">Folded</th><th scope="col">Row shift</th><th scope="col">FFTW</th></tr></thead>
+        <caption>M4 Max · microseconds · lower is better</caption>
+        <thead><tr><th scope="col">2D DFT</th><th scope="col" aria-label="128 by 128">128²</th><th scope="col" aria-label="256 by 256">256²</th><th scope="col" aria-label="512 by 512">512²</th></tr></thead>
         <tbody>
-          <tr><th scope="row">128 × 128</th><td>9.36 ms</td><td>77.4 µs</td><td><strong>74.3 µs</strong></td></tr>
-          <tr class="winning"><th scope="row">256 × 256</th><td>38.3 ms</td><td><strong>313.6 µs</strong></td><td>339.8 µs</td></tr>
-          <tr><th scope="row">512 × 512</th><td>157 ms</td><td>1.73 ms</td><td><strong>1.55 ms</strong></td></tr>
+          <tr><th scope="row">Row shift</th><td>77.2</td><td>312.2</td><td>1,891</td></tr>
+          <tr><th scope="row">Row + column</th><td>63.0</td><td>261.1</td><td>1,339</td></tr>
+          <tr><th scope="row">FFTW · Homebrew</th><td>72.8</td><td>335.8</td><td>1,550</td></tr>
+          <tr class="winning"><th scope="row">FFTW · NEON</th><td><strong>47.6</strong></td><td><strong>223.0</strong></td><td><strong>1,029</strong></td></tr>
         </tbody>
       </table>
-      <p>Single thread · complex doubles · FFTW_PATIENT</p>
+      <p>Single thread · complex doubles · FFTW 3.3.11 · PATIENT</p>
       <a href="https://github.com/shmulc8/alman-dft#how-fast-is-it">See the full benchmark ↗</a>
     </section>
   </header>
   <section class="context">
     <h2>What changed?</h2>
     <div>
-      <p>The discrete Fourier transform tells you which frequencies make up a signal. The <a href="https://doi.org/10.1090/S0025-5718-1965-0178586-1">1965 fast Fourier transform</a> (FFT) computes it in O(N log N) operations for power-of-two lengths. In December 2026, <a href="https://hexagonmath.org/pdf/2612.12732v1">Alman</a> showed that O(N √(log N)) gates suffice in a linear circuit. Each gate combines two values. Moving them through memory still takes time.</p>
-      <p>Our folded circuit runs the correction on two copies. A simpler kernel uses one idea from §7.3 and still takes O(N log N) operations. <strong>It took 7.7% less time than FFTW at 256 × 256.</strong> FFTW won at 128 × 128, 512 × 512 and in the million-point 1D test.</p>
+      <p>The discrete Fourier transform (DFT) finds the frequencies in a signal. The <a href="https://doi.org/10.1090/S0025-5718-1965-0178586-1">1965 fast Fourier transform</a> (FFT) computes the same result in O(N log N) operations for power-of-two lengths. In December 2026, <a href="https://hexagonmath.org/pdf/2612.12732v1">Alman</a> showed that O(N √(log N)) gates suffice in a linear circuit.</p>
+      <p>We used a row shift from the proof inside an O(N log N) FFT. At all three sizes, our conventional row-and-column FFT beat the shift using the same C++ routines. FFTW with NEON beat both.</p>
+      <p>In a separate check we changed one FFTW build option. At 256 × 256, FFTW went from <strong>340 µs to 223 µs</strong> with NEON. Our code stayed at <strong>314 µs</strong>.</p>
     </div>
   </section>
   <section class="experiment" aria-label="Interactive Fourier experiment">
     <div class="intro">
       <h2>Try the row shift.</h2>
-      <p>Take a Fourier transform along one axis, then rotate each row by its frequency. Turn off the shift to see what breaks. Your browser checks the answer against a direct DFT.</p>
+      <p>After a column FFT, row 1 moves one place to the right, row 2 moves two, and so on. The next column pass now mixes different columns. Turn off the shift to see what breaks.</p>
     </div>
     <noscript><p>Enable JavaScript to run the interactive experiment. The benchmark above is still available.</p></noscript>
     <div hidden id="load-error" role="alert">The experiment couldn’t load. <a href="./index.html?retry=1">Reload the demo</a> or <a href="https://github.com/shmulc8/alman-dft#run-it">run it locally</a>.</div>
@@ -103,7 +105,7 @@
   <section id="native">
     <div class="eyebrow">The native experiment</div>
     <h2>Check it on your machine.</h2>
-    <p>The first command after the build checks the two-copy circuit. The second times the row-shift kernel against FFTW. The table above reports native C++ measurements. The browser only runs the visual experiment.</p>
+    <p>The first command after the build tests the correction at the selected size. The second compares the row shift, a conventional FFT and your FFTW build at 256 × 256. The timings above come from C++. Your browser runs the visual experiment locally.</p>
     <div class="code"><pre id="commands"></pre><button id="copy">Copy</button></div>
     <p class="foot" id="clipboard" role="status">Run from the repository root with CMake and a C++20 compiler. The benchmark also needs FFTW 3 and pkg-config.</p>
     <div class="replay">
@@ -112,9 +114,20 @@
       <code id="replay"></code></div>
     </div>
     <details>
-      <summary>Did the full circuit beat FFTW?</summary>
-      <p>The speedup belongs to one C++ kernel derived from the paired transform in §7.3. It fuses the row shifts with adjacent butterfly stages and takes O(m² log m) work for an m × m square.</p>
-      <p>The version that runs the two-copy correction took 38.3 ms at 256 × 256. Our one-dimensional implementation also trailed FFTW. This project tests finite instances of the paper’s identities. The paper’s asymptotic circuit bound does not describe these software timings.</p>
+      <summary>What made the C++ version faster?</summary>
+      <p>The direct translation puts the frequency rows in order, copies the rotated grid and restores the FFT’s internal order. We kept its order, scaled the output while transposing it and shifted small groups of rows inside the FFT passes.</p>
+      <ol class="variants" aria-label="Cumulative changes at 256 by 256, Apple M4 Max">
+        <li><span>Write out each step</span><b>436.9 µs</b><i style="width:100.00%"></i></li>
+        <li><span>Keep the FFT’s row order</span><b>387.8 µs</b><i style="width:88.75%"></i></li>
+        <li><span>Combine scaling and transpose</span><b>350.4 µs</b><i style="width:80.19%"></i></li>
+        <li><span>Fuse the shift into the FFTs</span><b>311.8 µs</b><i style="width:71.36%"></i></li>
+      </ol>
+      <p>Each line adds one optimization at 256 × 256. The variants use the same row-shift identity and preallocated scratch space. <a href="https://github.com/shmulc8/alman-dft/blob/main/BENCHMARKS.md">See the control runs ↗</a></p>
+    </details>
+    <details>
+      <summary>Did you run the full DFT?</summary>
+      <p>Yes. Every version computes all the frequency bins. We implemented parts of Alman’s proof, leaving out the full recursive construction. The timings don’t test its asymptotic bound.</p>
+      <p>Our folded circuit pairs the input with a reversed copy. The first output is clean. The correction removes interference from the second. That circuit took 38.3 ms at 256 × 256. Our million-point 1D transform also trailed FFTW.</p>
     </details>
     <details>
       <summary>What is the browser running?</summary>

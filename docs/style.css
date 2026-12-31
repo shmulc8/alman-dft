@@ -130,6 +130,12 @@ details { border-top:1px solid var(--line);padding:20px 0 }
 details:first-of-type { margin-top:34px }
 details:last-of-type { border-bottom:1px solid var(--line) }
 summary { cursor:pointer;font-size:18px;font-weight:500;letter-spacing:-.018em }
+.variants { list-style:none; max-width:600px; padding:0; margin:20px 0 }
+.variants li { display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0 0 14px;font-size:15px }
+.variants b { font:500 14px var(--mono);align-self:center;white-space:nowrap }
+.variants i { height:6px;border-radius:4px;grid-column:1/-1;background:#839996 }
+.variants li:last-child i { background:var(--accent) }
+details p a { color:var(--accent); text-decoration:underline; text-underline-offset:3px }
 details p { margin:14px 0 0;max-width:76ch;font-size:16px }
 footer { margin:28px 0 38px;color:var(--sub) }
 @media(max-width:820px){
