@@ -128,7 +128,10 @@ globalThis.AlmanDemo = (() => {
     if(!Number.isInteger(m)||m<2||m>256||(m&(m-1)))throw Error('Use a power of two from 2 through 256');
     const w=roots(m), x=input(m,seed);
     const reference=axis(axis(x,m,w,1),m,w,m);
-    const partial=axis(chirp(x,m,w,true),m,w,m);
+    const initial=chirp(x,m,w,true);
+    const partial=axis(initial,m,w,m);
+    // Skipping the translation makes the two axis transforms cancel.
+    const unshifted=output(initial,m,w);
     const moved=shift(partial,m);
     const exact=axis(moved,m,w,m,true);
     const corrected=output(exact,m,w);
@@ -142,7 +145,7 @@ globalThis.AlmanDemo = (() => {
     const leak=axis(axis(source,m,w,1,true),m,w,m,true);
     for(let j=0;j<leak.length;j++)leak[j]+=exact[j];
     const uncorrected=output(leak,m,w);
-    return {m,seed,x,partial,moved,corrected,uncorrected,
+    return {m,seed,x,partial,moved,corrected,uncorrected,unshifted,skipped:relative(unshifted,reference),
       on:relative(corrected,reference),off:relative(uncorrected,reference)};
   }
   function samples(signal) {

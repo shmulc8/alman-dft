@@ -3,7 +3,7 @@
   const byId=id=>document.getElementById(id);
   const buttons=byId('sizes');
   const stage=document.querySelector('.stage');
-  let m=256, seed=17, enabled=true, result=null, job=0;
+  let m=256, seed=17, enabled=true, shifted=true, result=null, job=0;
   const format=bytes=>{
     const i=Math.floor(Math.log2(bytes)/10);
     return (bytes/2**(10*i))+' '+['B','KiB','MiB','GiB','TiB','PiB'][i];
@@ -27,17 +27,24 @@
     ctx.putImageData(pixels,0,0);
   }
   function display(){
+    byId('shift').setAttribute('aria-checked',String(shifted));
+    byId('shiftname').textContent=shifted?'on':'off';
+    byId('toggle').disabled=!shifted;
     byId('toggle').setAttribute('aria-checked',String(enabled));
-    byId('togname').textContent=enabled?'on':'off';
-    stage.classList.toggle('off',!enabled);
+    byId('togname').textContent=shifted?(enabled?'on':'off'):'—';
+    byId('middle-label').textContent=shifted?'Shifted rows':'Unshifted rows';
+    byId('shear').setAttribute('aria-label',shifted?'Shifted frequency rows':'Unshifted frequency rows');
+    stage.classList.toggle('off',!shifted||!enabled);
     if(!result)return;
-    const error=enabled?result.on:result.off;
+    const error=!shifted?result.skipped:enabled?result.on:result.off;
     byId('err').textContent=error.toExponential(3).replace('e-','e−');
-    byId('state').textContent=error<1e-9?'Matches direct DFT':'Mismatch';
-    byId('explain').textContent=enabled?
-      'The correction removes leakage between two copies. Switch it off to see how much reaches the output.':
-      'The second copy now contains a contribution from the first. Switch correction on to recover the transform.';
-    draw(byId('answer'),enabled?result.corrected:result.uncorrected,true,true);
+    byId('state').textContent=error<1e-9?'Matches direct DFT':!shifted?'Shift skipped':!enabled?'Leakage visible':'Mismatch';
+    byId('explain').textContent=!shifted?
+      'The two transforms along the same axis now cancel. Turn the row shift back on to recover the missing step.':
+      enabled?'The separate two-copy circuit needs a correction. Switch it off to see the first copy leak into the second.':
+      'Part of the first signal leaked into the second copy. Turn correction back on to recover the transform.';
+    draw(byId('shear'),shifted?result.moved:result.partial,false,true);
+    draw(byId('answer'),!shifted?result.unshifted:enabled?result.corrected:result.uncorrected,true,true);
   }
   function compute(){
     const current=++job;
@@ -45,7 +52,7 @@
     byId('download').disabled=true;
     byId('replay').textContent='./build/alman ablate '+m+' --input '+fileName();
     for(const b of buttons.children)b.setAttribute('aria-pressed',String(Number(b.textContent)===m));
-    byId('title-size').textContent=byId('explicit').textContent=format(16*m**5);
+    byId('explicit').textContent=format(16*m**5);
     byId('plane').textContent=format(16*m*m);
     const rows=Math.min(m,Math.max(1,Math.floor(1024/m)));
     byId('control').textContent=format(8*16*m*rows);
@@ -57,15 +64,21 @@
       'cmake -S . -B build -DCMAKE_BUILD_TYPE=Release',
       'cmake --build build -j',
       './build/alman ablate '+m+' --mode folded',
-      './build/alman_bench --pair '+m+' --measure'
+      './build/alman_bench --pair '+m+' --mode stream --patient --samples 11 --ms 40'
     ].join('\n');
     requestAnimationFrame(()=>setTimeout(()=>{
       if(current!==job)return;
-      result=AlmanDemo.run(m,seed);
-      byId('download').disabled=false;
-      draw(byId('signal'),result.x,false,false);
-      draw(byId('shear'),result.moved,false,true);
-      display();
+      try{
+        result=AlmanDemo.run(m,seed);
+        draw(byId('signal'),result.x,false,false);
+        display();
+        byId('download').disabled=false;
+        byId('load-error').hidden=true;
+      }catch(error){
+        byId('load-error').hidden=false;
+        byId('state').textContent='Unable to compute';
+        console.error(error);
+      }
     },0));
   }
   for(const order of [4,8,16,32,64,128,256]){
@@ -74,6 +87,11 @@
     b.addEventListener('click',()=>{m=order;compute();});
     buttons.appendChild(b);
   }
+  byId('shift').addEventListener('click',()=>{
+    shifted=!shifted;
+    enabled=true;
+    display();
+  });
   byId('toggle').addEventListener('click',()=>{enabled=!enabled;display();});
   byId('shuffle').addEventListener('click',()=>{seed+=7;compute();});
   const fileName=()=>'signal-'+m+'-'+seed+'.txt';

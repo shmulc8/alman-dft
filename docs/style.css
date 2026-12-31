@@ -26,17 +26,46 @@ a:hover { color:var(--accent);text-decoration:underline }
 .wordmark svg { width:32px;color:var(--accent) }
 .jump,footer { font-size:14px;font-weight:500 }
 .jump span { margin-left:4px;color:var(--accent) }
-header { display:grid;grid-template-columns:1.65fr 1fr;gap:38px;align-items:end;padding:48px 0 34px }
+.links { display:flex;gap:26px }
+header { display:grid;grid-template-columns:1fr 1.1fr;gap:38px;align-items:center;padding:46px 0 38px }
+header > div > p { font-size:17px;max-width:44ch;margin-top:19px }
+header strong,.context strong { color:var(--ink) }
+header > div strong { white-space:nowrap }
+.timings { align-self:center }
+.timings table { border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums }
+.timings caption { color:var(--accent);font:600 11px/1.4 var(--mono);letter-spacing:.065em;text-transform:uppercase;text-align:left;margin-bottom:10px }
+.timings td,.timings th { text-align:right;font-weight:400;padding:13px 9px;white-space:nowrap }
+.timings th:first-child { text-align:left }
+.timings thead { color:var(--sub);font-size:14px }
+.timings tbody tr { border-top:1px solid var(--line);font-size:16px;letter-spacing:-.02em }
+.timings .winning { background:#dfefe6 }
+.timings strong { font-weight:650;color:var(--accent) }
+.timings p,.timings a { font-size:13px;line-height:1.55 }
+.timings p { border-top:1px solid var(--line);padding:11px 0 6px }
+.timings a,.context a,#load-error a { color:var(--accent);text-decoration:underline;text-underline-offset:3px }
+.context,.intro { display:grid;grid-template-columns:1fr 2fr;gap:28px;align-items:start;border-top:1px solid var(--line);padding:30px 0 }
+.context h2,.intro h2 { font-size:clamp(28px,3vw,34px);line-height:1.08;letter-spacing:-.05em }
+.context p,.intro p { font-size:16px }
+.context p+p { margin-top:9px }
+.memory { max-width:78ch;margin-bottom:20px }
+.experiment>h2 { margin-top:24px }
+#load-error,noscript p { padding:16px;margin:12px 0;background:#ffe6d6;line-height:1.6 }
+.switch-group:has(button:disabled) { opacity:.42 }
+button:disabled { cursor:default }
+.switch-group input,.switch-group strong { white-space:nowrap }
+.switch-group strong { color:var(--mint);font-weight:500 }
+.switch-group [aria-checked=false]+label strong { color:var(--bad) }
+
 .eyebrow,.label,.plot-heading,.counts span,figcaption b {
   font:600 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.105em;
 }
 .eyebrow { color:var(--accent);margin-bottom:16px }
 h1,h2 { font-weight:600;letter-spacing:-.065em;line-height:1.02 }
-h1 { font-size:clamp(40px,5.5vw,64px) }
+h1 { font-size:clamp(38px,5.35vw,58px) }
 h1 em { color:var(--accent);font-style:normal;white-space:nowrap }
 h2 { font-size:clamp(32px,4vw,46px);margin-bottom:16px }
 p { font-size:17px;line-height:1.52;color:var(--sub) }
-header p { margin-bottom:3px;max-width:37ch }
+
 button {
   cursor:pointer;font:500 14px/1 var(--mono);color:inherit;
   padding:10px 12px;border-radius:6px;background:transparent;border:0;
@@ -68,14 +97,14 @@ figcaption b { font-size:11px;color:#79a2a5 }
 .switchboard { border-top:1px solid #344b53;padding:17px 0 20px;gap:12px }
 .switch-group,.error-line { gap:12px }
 .switch-group label { font-size:16px;cursor:pointer }
-#togname { color:var(--mint);font-weight:500 }
-#toggle { position:relative;min-height:26px;width:46px;background:var(--mint);border-radius:20px }
-#toggle span { position:absolute;left:23px;top:3px;width:20px;height:20px;border-radius:50%;background:#0a1c23;transition:left .15s }
-#toggle[aria-checked=false] { background:var(--bad) }
-#toggle[aria-checked=false] span { left:3px }
+
+button[role=switch] { position:relative;min-height:26px;width:46px;background:var(--mint);border-radius:20px }
+button[role=switch] span { position:absolute;left:23px;top:3px;width:20px;height:20px;border-radius:50%;background:#0a1c23;transition:left .15s }
+button[role=switch][aria-checked=false] { background:var(--bad) }
+button[role=switch][aria-checked=false] span { left:3px }
 .error-line { font-size:14px;color:var(--muted) }
 #err { font:500 19px var(--mono);color:var(--mint) }
-.stage.off #err,.stage.off .status,.stage.off #togname { color:var(--bad) }
+.stage.off #err,.stage.off .status { color:var(--bad) }
 
 .explain { font-size:15px;padding:16px 0 26px }
 .counts { display:grid;grid-template-columns:repeat(3,1fr);padding:24px 0;background:#e7eee9;border-radius:14px }
@@ -106,7 +135,14 @@ footer { margin:28px 0 38px;color:var(--sub) }
 @media(max-width:820px){
   main { padding:0 24px }
   header { display:block;padding:34px 0 28px }
-  header p { max-width:55ch;margin-top:16px }
+  header > div > p { max-width:60ch;margin-top:16px }
+  header br { display:none }
+  .timings { margin-top:24px }
+  .context,.intro { display:block;padding:24px 0 }
+  .switchboard { flex-wrap:wrap }
+  .error-line { flex:1;justify-content:flex-end }
+  .timings table { max-width:100% }
+  .timings th,.timings td { padding:12px 9px }
   .stage { padding:20px 24px 0 }
   .label { display:none }
   .counts>div { padding:0 16px }
@@ -115,7 +151,23 @@ footer { margin:28px 0 38px;color:var(--sub) }
 @media(max-width:600px){
   main { padding:0 16px }
   nav { height:58px }
-  h1 { font-size:clamp(33px,8.7vw,47px) }
+  h1 { font-size:clamp(34px,9.7vw,47px) }
+  .links { gap:13px }
+  .wordmark { font-size:16px;gap:6px }
+  .wordmark svg { width:26px }
+  .jump { font-size:13px }
+  .timings td,.timings th { font-size:clamp(11px,3.5vw,15px);padding:10px 4px }
+  .timings caption { font-size:10px;margin-bottom:4px }
+  .timings p,.timings a { font-size:12px }
+  .intro h2,.context h2 { margin-bottom:10px }
+  header > div > p { font-size:16px }
+  .switch-group label { white-space:nowrap }
+  .error-line { flex-basis:100%;justify-content:space-between }
+  .switchboard { justify-content:space-between;gap:12px 5px }
+  .switch-group { gap:6px }
+  button[role=switch] { transform:scale(.9);transform-origin:left center }
+  #middle-label { text-align:center }
+  figcaption { min-height:28px;align-items:start }
   p { font-size:16px }
   header { padding:28px 0 22px }
   .controls { flex-wrap:wrap;gap:6px }
@@ -130,9 +182,9 @@ footer { margin:28px 0 38px;color:var(--sub) }
   figcaption { font-size:12px;gap:4px;margin-top:8px }
   figcaption b { display:none }
   .switchboard { padding:14px 0;flex-wrap:wrap }
-  .switch-group { gap:7px }
-  .switch-group label { font-size:14px }
-  .error-line { display:grid;gap:2px;text-align:right;font-size:11px }
+
+  .switch-group label { font-size:13px }
+  .error-line { gap:6px;text-align:right;font-size:13px }
   #err { font-size:14px }
   .explain { font-size:14px }
   .counts { display:block;padding:4px 16px }

@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Can a 16 TiB Fourier step fit on a laptop? · alman-dft</title>
-  <meta name="description" content="Explore a finite implementation of Josh Alman’s DFT construction. Change the order, disable the correction and compare the result with direct summation.">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="experiment.js"></script>
-  <script defer src="ui.js"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%230a1c23%22%20rx%3D%226%22/%3E%3Cpath%20stroke%3D%22%238ef0c6%22%20fill%3D%22none%22%20stroke-width%3D%222.5%22%20d%3D%22M2%2016h3c3%200%203-12%206-12s2%2024%205%2024%202-20%205-20%202%208%205%208h4%22/%3E%3C/svg%3E">
+  <title>Can a trick from Alman’s DFT beat FFTW? · alman-dft</title>
+  <meta name="description" content="Compare a C++ Fourier kernel with FFTW at three sizes, then turn off its row shift in your browser and see what breaks.">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="experiment.js?v=2"></script>
+  <script defer src="ui.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -18,16 +19,45 @@
         <path d="M2 16h3c3 0 3-12 6-12s2 24 5 24 2-20 5-20 2 8 5 8h4"/>
       </svg>alman-dft
     </a>
-    <a class="jump" href="#native">Run locally <span>↓</span></a>
+    <div class="links">
+      <a class="jump" href="#native">Run locally <span>↓</span></a>
+      <a class="jump" href="https://github.com/shmulc8/alman-dft">GitHub <span>↗</span></a>
+    </div>
   </nav>
   <header>
     <div>
-      <div class="eyebrow">A Fourier experiment</div>
-      <h1>Can a <em id="title-size">16 TiB</em> step<br>fit on a laptop?</h1>
+      <div class="eyebrow">A C++20 Fourier experiment</div>
+      <h1>Can a trick from <br>Alman’s DFT <br>beat <em>FFTW?</em></h1>
+      <p>We implemented key steps of Josh Alman’s Fourier algorithm in C++20 and benchmarked them against FFTW, an optimized FFT library. The row-shift kernel won at <strong>256 × 256</strong>.</p>
     </div>
-    <p>One phase in a direct expansion of Alman’s Fourier construction has five indices. We can express it as shifts of frequency rows, then work on a few rows at a time.</p>
+    <section class="timings" aria-label="Native benchmark">
+      <table>
+        <caption>Apple M4 Max · Lower is better</caption>
+        <thead><tr><th scope="col">Size</th><th scope="col">Folded</th><th scope="col">Row shift</th><th scope="col">FFTW</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">128 × 128</th><td>9.36 ms</td><td>77.4 µs</td><td><strong>74.3 µs</strong></td></tr>
+          <tr class="winning"><th scope="row">256 × 256</th><td>38.3 ms</td><td><strong>313.6 µs</strong></td><td>339.8 µs</td></tr>
+          <tr><th scope="row">512 × 512</th><td>157 ms</td><td>1.73 ms</td><td><strong>1.55 ms</strong></td></tr>
+        </tbody>
+      </table>
+      <p>Single thread · complex doubles · FFTW_PATIENT</p>
+      <a href="https://github.com/shmulc8/alman-dft#how-fast-is-it">See the full benchmark ↗</a>
+    </section>
   </header>
+  <section class="context">
+    <h2>What changed?</h2>
+    <div>
+      <p>The discrete Fourier transform tells you which frequencies make up a signal. The <a href="https://doi.org/10.1090/S0025-5718-1965-0178586-1">1965 fast Fourier transform</a> (FFT) computes it in O(N log N) operations for power-of-two lengths. In December 2026, <a href="https://hexagonmath.org/pdf/2612.12732v1">Alman</a> showed that O(N √(log N)) gates suffice in a linear circuit. Each gate combines two values. Moving them through memory still takes time.</p>
+      <p>Our folded circuit runs the correction on two copies. A simpler kernel uses one idea from §7.3 and still takes O(N log N) operations. <strong>It took 7.7% less time than FFTW at 256 × 256.</strong> FFTW won at 128 × 128, 512 × 512 and in the million-point 1D test.</p>
+    </div>
+  </section>
   <section class="experiment" aria-label="Interactive Fourier experiment">
+    <div class="intro">
+      <h2>Try the row shift.</h2>
+      <p>Take a Fourier transform along one axis, then rotate each row by its frequency. Turn off the shift to see what breaks. Your browser checks the answer against a direct DFT.</p>
+    </div>
+    <noscript><p>Enable JavaScript to run the interactive experiment. The benchmark above is still available.</p></noscript>
+    <div hidden id="load-error" role="alert">The experiment couldn’t load. <a href="./index.html?retry=1">Reload the demo</a> or <a href="https://github.com/shmulc8/alman-dft#run-it">run it locally</a>.</div>
     <div class="controls">
       <div class="side">
         <span class="label">Order <i>m</i></span>
@@ -43,11 +73,15 @@
       <div class="plots">
         <figure><canvas id="signal" aria-label="Input amplitude"></canvas><figcaption><b>01</b> Input</figcaption></figure>
         <span class="arrow" aria-hidden="true">→</span>
-        <figure><canvas id="shear" aria-label="Frequency rows after the shear"></canvas><figcaption><b>02</b> Row shift</figcaption></figure>
+        <figure><canvas id="shear" aria-label="Frequency rows after the shear"></canvas><figcaption><b>02</b> <span id="middle-label">Shifted rows</span></figcaption></figure>
         <span class="arrow" aria-hidden="true">→</span>
         <figure><canvas id="answer" aria-label="Computed Fourier magnitude"></canvas><figcaption><b>03</b> Output</figcaption></figure>
       </div>
       <div class="switchboard">
+        <div class="switch-group">
+          <button role="switch" aria-label="Row shift" aria-checked="true" id="shift"><span></span></button>
+          <label for="shift">Row shift <strong id="shiftname">on</strong></label>
+        </div>
         <div class="switch-group">
           <button role="switch" aria-label="Triangular correction" aria-checked="true" id="toggle"><span></span></button>
           <label for="toggle">Correction <strong id="togname">on</strong></label>
@@ -56,6 +90,8 @@
       </div>
     </div>
     <p class="explain" id="explain">The browser checks its result against a separate direct calculation.</p>
+    <h2>Where would 16 TiB go?</h2>
+    <p class="memory">A direct expansion of one phase uses two signal coordinates and three auxiliary cells. The folded C++ circuit avoids writing out that five-dimensional array. At 256 × 256 the full check used under 16 MiB of resident memory.</p>
     <div class="counts">
       <div><span>Explicit cell state</span><strong id="explicit">16 TiB</strong><small><i>m</i>⁵ complex values</small></div>
       <div><span>One data plane</span><strong id="plane">1 MiB</strong><small><i>m</i>² complex values</small></div>
@@ -67,7 +103,7 @@
   <section id="native">
     <div class="eyebrow">The native experiment</div>
     <h2>Check it on your machine.</h2>
-    <p>The C++ program runs the folded circuit twice and checks it by direct summation. The optional benchmark compares the same transform with a tuned, single-threaded FFTW plan.</p>
+    <p>The first command after the build checks the two-copy circuit. The second times the row-shift kernel against FFTW. The table above reports native C++ measurements. The browser only runs the visual experiment.</p>
     <div class="code"><pre id="commands"></pre><button id="copy">Copy</button></div>
     <p class="foot" id="clipboard" role="status">Run from the repository root with CMake and a C++20 compiler. The benchmark also needs FFTW 3 and pkg-config.</p>
     <div class="replay">
@@ -76,10 +112,15 @@
       <code id="replay"></code></div>
     </div>
     <details>
+      <summary>Did the full circuit beat FFTW?</summary>
+      <p>The speedup belongs to one C++ kernel derived from the paired transform in §7.3. It fuses the row shifts with adjacent butterfly stages and takes O(m² log m) work for an m × m square.</p>
+      <p>The version that runs the two-copy correction took 38.3 ms at 256 × 256. Our one-dimensional implementation also trailed FFTW. This project tests finite instances of the paper’s identities. The paper’s asymptotic circuit bound does not describe these software timings.</p>
+    </details>
+    <details>
       <summary>What is the browser running?</summary>
       <p>This is an independent JavaScript calculation of a square transform. The middle panel shows the shifted rows in a partial Fourier basis. The output is centered for display. Brightness represents magnitude with a separate scale per image.</p>
       <p>The browser evaluates the correction’s effect on a second copy in closed form. The C++ folded path propagates both copies through the row circuit. Both comparisons use the unnormalized forward transform and divide the norm of the difference by the norm of the reference.</p>
-      <p>A small error here checks the chosen input. This experiment makes no claim about achieving the paper’s asymptotic circuit size or beating FFTW.</p>
+      <p>The browser computes the images and errors locally. The benchmark table stays fixed when you change the signal.</p>
     </details>
     <details>
       <summary>Where do the five indices come from?</summary>
@@ -92,5 +133,13 @@
     <a href="https://hexagonmath.org/pdf/2612.12732v1#page=22" target="_blank" rel="noopener">Read Alman’s paper ↗</a>
   </footer>
 </main>
+<script>
+  // Give a useful fallback if a script fails during first load.
+  window.addEventListener('load', function () {
+    if (!document.getElementById('sizes').childElementCount) {
+      document.getElementById('load-error').hidden = false;
+    }
+  });
+</script>
 </body>
 </html>

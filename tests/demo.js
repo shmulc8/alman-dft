@@ -8,6 +8,7 @@ require('../docs/experiment.js');
 
 for (const m of [2,4,8,16,32,64,128,256]) {
   const signal = AlmanDemo.run(m, m === 256 ? 17 : 2*m + 11);
+  assert.ok(signal.skipped > 1e-3 && Number.isFinite(signal.skipped), 'skipped shift m='+m);
   const input = AlmanDemo.samples(signal);
   const p = spawnSync(process.argv[2], ['ablate', String(m), '--input', '-', '--dump'], {
     input, encoding:'utf8', maxBuffer:8*1024*1024
