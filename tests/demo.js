@@ -9,6 +9,20 @@ require('../docs/experiment.js');
 for (const m of [2,4,8,16,32,64,128,256]) {
   const signal = AlmanDemo.run(m, m === 256 ? 17 : 2*m + 11);
   assert.ok(signal.skipped > 1e-3 && Number.isFinite(signal.skipped), 'skipped shift m='+m);
+  // Inverting a 2D DFT should preserve relative error, even for broken cases.
+  for (const [spectrum, expected] of [[signal.reference, 0], [signal.corrected, signal.on],
+                                      [signal.unshifted, signal.skipped], [signal.uncorrected, signal.off]]) {
+    const image = AlmanDemo.reconstruct(spectrum, m);
+    assert.equal(image.length, signal.x.length);
+    let residual = 0, energy = 0;
+    for (let i = 0; i < image.length; ++i) {
+      residual += (image[i] - signal.x[i]) ** 2;
+      energy += signal.x[i] ** 2;
+    }
+    const error = Math.sqrt(residual / energy);
+    assert.ok(Math.abs(error - expected) < 1e-11 * Math.max(1, expected),
+              'round trip m=' + m + ' expected ' + expected + ' got ' + error);
+  }
   const input = AlmanDemo.samples(signal);
   const p = spawnSync(process.argv[2], ['ablate', String(m), '--input', '-', '--dump'], {
     input, encoding:'utf8', maxBuffer:8*1024*1024

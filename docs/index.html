@@ -7,9 +7,9 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%230a1c23%22%20rx%3D%226%22/%3E%3Cpath%20stroke%3D%22%238ef0c6%22%20fill%3D%22none%22%20stroke-width%3D%222.5%22%20d%3D%22M2%2016h3c3%200%203-12%206-12s2%2024%205%2024%202-20%205-20%202%208%205%208h4%22/%3E%3C/svg%3E">
   <title>Can a trick from Alman’s DFT beat FFTW? · alman-dft</title>
   <meta name="description" content="The conventional FFT we wrote as a control beat NEON-enabled FFTW at 256 × 256 on an M4 Max. Compare all three sizes and try the row shift in your browser.">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script defer src="experiment.js?v=3"></script>
-  <script defer src="ui.js?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script defer src="experiment.js?v=5"></script>
+  <script defer src="ui.js?v=5"></script>
 </head>
 <body>
 <main>
@@ -28,15 +28,16 @@
     <div>
       <div class="eyebrow">A C++20 Fourier experiment</div>
       <h1>Can a trick from <br>Alman’s DFT <br>beat <em>FFTW?</em></h1>
-      <p>With NEON enabled, the row shift lost. Our <strong>conventional FFT</strong> won at one size. At <strong>256 × 256</strong> on an M4 Max it took <strong>204 µs</strong>, ahead of FFTW at <strong>223 µs</strong> and the row shift at <strong>267 µs</strong>. FFTW won at both other sizes.</p>
+      <p>We tested a trick from a new Fourier transform paper against FFTW, a widely used library. The trick lost. At <strong>256 × 256</strong>, the <strong>classic FFT</strong> we wrote for comparison won in <strong>204 µs</strong>. FFTW won at both other sizes.</p>
+      <a class="try" href="#demo">Try the trick on an image <span aria-hidden="true">↓</span></a>
     </div>
     <section class="timings" aria-label="Native benchmark">
       <table>
-        <caption>M4 Max · microseconds · lower is better</caption>
+        <caption>C++ on M4 Max · microseconds · lower is better</caption>
         <thead><tr><th scope="col">2D DFT</th><th scope="col" aria-label="128 by 128">128²</th><th scope="col" aria-label="256 by 256">256²</th><th scope="col" aria-label="512 by 512">512²</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Row shift</th><td>67.6</td><td>267.2</td><td>1,698</td></tr>
-          <tr><th scope="row">Row + column</th><td>51.8</td><td class="winning"><strong>203.9</strong></td><td>1,109</td></tr>
+          <tr><th scope="row">Our row shift</th><td>67.6</td><td>267.2</td><td>1,698</td></tr>
+          <tr><th scope="row">Our classic FFT</th><td>51.8</td><td class="winning"><strong>203.9</strong></td><td>1,109</td></tr>
           <tr><th scope="row">FFTW</th><td class="winning"><strong>48.0</strong></td><td>222.8</td><td class="winning"><strong>1,041</strong></td></tr>
         </tbody>
       </table>
@@ -44,6 +45,57 @@
       <a href="https://github.com/shmulc8/alman-dft#how-fast-is-it">See the full benchmark ↗</a>
     </section>
   </header>
+  <section class="experiment" id="demo" aria-label="Interactive Fourier experiment">
+    <div class="intro">
+      <h2>Can we get the image back?</h2>
+      <p>A Fourier transform describes an image as a mix of waves. We use Alman’s row shift to find the waves, then a standard inverse transform to rebuild the image. <strong>Skip the shift</strong> and watch the picture on the right.</p>
+    </div>
+    <noscript><p>Enable JavaScript to run the interactive experiment. The benchmark above is still available.</p></noscript>
+    <div hidden id="load-error" role="alert">The experiment couldn’t load. <a href="./index.html?retry=1">Reload the demo</a> or <a href="https://github.com/shmulc8/alman-dft#run-it">run it locally</a>.</div>
+    <div class="stage">
+      <div class="plot-heading">
+        <span id="shape">256 × 256 pixels</span>
+        <span class="status" role="status" id="state">Computing…</span>
+      </div>
+      <div class="pair">
+        <figure><canvas id="signal" aria-label="Magnitude of the original image"></canvas><figcaption>Original</figcaption></figure>
+        <span class="arrow" aria-hidden="true">→</span>
+        <figure><canvas id="rebuilt" aria-label="Image rebuilt from the computed frequencies"></canvas><figcaption>Rebuilt from waves</figcaption></figure>
+      </div>
+      <div class="actions">
+        <button id="shift" disabled>Skip the row shift</button>
+        <button id="shuffle" class="text-button"><span aria-hidden="true">⤨</span> New image</button>
+      </div>
+      <p id="explain" aria-live="polite">Calculating the waves in your browser…</p>
+    </div>
+    <p class="demo-note">This is a live accuracy check in your browser. The speed results above come from a separate C++ benchmark.</p>
+    <details id="inside">
+      <summary>See the row shift and check the numbers</summary>
+      <p>We transform each column, then slide row 1 one place to the right, row 2 two places, and so on. Values wrap around the edge. This lets a second pass down each column combine information from different columns.</p>
+      <div class="controls">
+        <div class="side">
+          <span class="label">Image width</span>
+          <div id="sizes" role="group" aria-label="Choose side length"></div>
+        </div>
+      </div>
+      <div class="inside-panel">
+        <div class="plots">
+          <figure><canvas id="shear" aria-label="Shifted frequency rows"></canvas><figcaption id="middle-label">Shifted rows</figcaption></figure>
+          <figure><canvas id="answer" aria-label="Magnitude of the computed Fourier result"></canvas><figcaption>Our result</figcaption></figure>
+          <figure><canvas id="expected" aria-label="Magnitude of the reference DFT"></canvas><figcaption>Direct DFT</figcaption></figure>
+        </div>
+        <div class="switchboard">
+          <div class="switch-group">
+            <button role="switch" aria-label="Triangular correction" aria-checked="true" id="toggle"><span></span></button>
+            <label for="toggle">Correction <strong id="togname">on</strong></label>
+          </div>
+          <div class="error-line"><span>Relative L₂ error</span> <output id="err" aria-live="polite">…</output></div>
+        </div>
+      </div>
+      <p id="meaning"></p>
+      <p>The correction belongs to a second experiment that processes two copies together. Turn it off to see one copy interfere with the other. Skipping the row shift bypasses this experiment.</p>
+    </details>
+  </section>
   <section class="context">
     <h2>What changed?</h2>
     <div>
@@ -52,46 +104,9 @@
       <p>Codex then wrote <a href="https://github.com/shmulc8/alman-dft/blob/main/src/square_ops.hpp">one NEON kernel</a> for both C++ implementations. The conventional row-and-column FFT beat the row shift at all three sizes. Only at 256 × 256 did it also beat FFTW.</p>
     </div>
   </section>
-  <section class="experiment" aria-label="Interactive Fourier experiment">
-    <div class="intro">
-      <h2>Try the row shift.</h2>
-      <p>After a column FFT, row 1 moves one place to the right, row 2 moves two, and so on. The next column pass now mixes different columns. Turn off the shift to see what breaks.</p>
-    </div>
-    <noscript><p>Enable JavaScript to run the interactive experiment. The benchmark above is still available.</p></noscript>
-    <div hidden id="load-error" role="alert">The experiment couldn’t load. <a href="./index.html?retry=1">Reload the demo</a> or <a href="https://github.com/shmulc8/alman-dft#run-it">run it locally</a>.</div>
-    <div class="controls">
-      <div class="side">
-        <span class="label">Order <i>m</i></span>
-        <div id="sizes" role="group" aria-label="Choose side length"></div>
-      </div>
-      <button id="shuffle" class="text-button"><span aria-hidden="true">⤨</span> New signal</button>
-    </div>
-    <div class="stage">
-      <div class="plot-heading">
-        <span id="shape">256 × 256 complex input</span>
-        <span class="status" role="status" id="state">Computing…</span>
-      </div>
-      <div class="plots">
-        <figure><canvas id="signal" aria-label="Input amplitude"></canvas><figcaption><b>01</b> Input</figcaption></figure>
-        <span class="arrow" aria-hidden="true">→</span>
-        <figure><canvas id="shear" aria-label="Frequency rows after the shear"></canvas><figcaption><b>02</b> <span id="middle-label">Shifted rows</span></figcaption></figure>
-        <span class="arrow" aria-hidden="true">→</span>
-        <figure><canvas id="answer" aria-label="Computed Fourier magnitude"></canvas><figcaption><b>03</b> Output</figcaption></figure>
-      </div>
-      <div class="switchboard">
-        <div class="switch-group">
-          <button role="switch" aria-label="Row shift" aria-checked="true" id="shift"><span></span></button>
-          <label for="shift">Row shift <strong id="shiftname">on</strong></label>
-        </div>
-        <div class="switch-group">
-          <button role="switch" aria-label="Triangular correction" aria-checked="true" id="toggle"><span></span></button>
-          <label for="toggle">Correction <strong id="togname">on</strong></label>
-        </div>
-        <div class="error-line"><span>Relative L₂ error</span> <output id="err" aria-live="polite">…</output></div>
-      </div>
-    </div>
-    <p class="explain" id="explain">The browser checks its result against a separate direct calculation.</p>
-    <h2>Where would 16 TiB go?</h2>
+  <section class="extra" aria-label="Memory">
+    <details>
+    <summary>Where would 16 TiB go?</summary>
     <p class="memory">A direct expansion of one phase uses two signal coordinates and three auxiliary cells. The folded C++ circuit avoids writing out that five-dimensional array. At 256 × 256 the full check used under 16 MiB of resident memory.</p>
     <div class="counts">
       <div><span>Explicit cell state</span><strong id="explicit">16 TiB</strong><small><i>m</i>⁵ complex values</small></div>
@@ -99,8 +114,8 @@
       <div><span>Native control block</span><strong id="control">128 KiB</strong><small id="rows">4 frequency rows</small></div>
     </div>
     <p class="foot">These are individual array sizes at 16 bytes per complex value. The program also needs input, output and working buffers. The explicit size is calculated from the shape. Your browser never allocates that array.</p>
+    </details>
   </section>
-
   <section id="native">
     <div class="eyebrow">The native experiment</div>
     <h2>Check it on your machine.</h2>
@@ -131,9 +146,9 @@
     </details>
     <details>
       <summary>What is the browser running?</summary>
-      <p>This is an independent JavaScript calculation of a square transform. The middle panel shows the shifted rows in a partial Fourier basis. The output is centered for display. Brightness represents magnitude with a separate scale per image.</p>
+      <p>The browser computes a 2D transform in JavaScript. It rebuilds the image with an independent inverse DFT. Each picture shows magnitude. Both image panels use the original image’s brightness scale. The two spectra use the direct DFT’s scale. Values above either scale appear at maximum brightness.</p>
       <p>The browser evaluates the correction’s effect on a second copy in closed form. The C++ folded path propagates both copies through the row circuit. Both comparisons use the unnormalized forward transform and divide the norm of the difference by the norm of the reference.</p>
-      <p>The browser computes the images and errors locally. The benchmark table stays fixed when you change the signal.</p>
+      <p>The browser computes the images and errors locally. The benchmark table stays fixed when you change the image. The check compares all complex frequency values before reconstruction, including the phase information that the pictures leave out.</p>
     </details>
     <details>
       <summary>Where do the five indices come from?</summary>

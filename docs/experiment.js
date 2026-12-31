@@ -145,7 +145,7 @@ globalThis.AlmanDemo = (() => {
     const leak=axis(axis(source,m,w,1,true),m,w,m,true);
     for(let j=0;j<leak.length;j++)leak[j]+=exact[j];
     const uncorrected=output(leak,m,w);
-    return {m,seed,x,partial,moved,corrected,uncorrected,unshifted,skipped:relative(unshifted,reference),
+    return {m,seed,x,reference,partial,moved,corrected,uncorrected,unshifted,skipped:relative(unshifted,reference),
       on:relative(corrected,reference),off:relative(uncorrected,reference)};
   }
   function samples(signal) {
@@ -153,5 +153,10 @@ globalThis.AlmanDemo = (() => {
     for (let j=0;j<rows.length;j++) rows[j]=signal.x[2*j]+' '+signal.x[2*j+1];
     return rows.join('\n')+'\n';
   }
-  return {run,samples};
+  // Reconstruct from the actual output with an independent inverse DFT.
+  function reconstruct(data,m) {
+    const w=roots(m);
+    return axis(axis(data,m,w,1,true),m,w,m,true);
+  }
+  return {run,samples,reconstruct};
 })();

@@ -2,7 +2,7 @@
 
 We tested a row shift from [Josh Alman’s DFT paper](https://hexagonmath.org/pdf/2612.12732v1) in C++20. It lost to FFTW at all three sizes with NEON enabled. **The conventional FFT we wrote as a control beat [FFTW](https://www.fftw.org/) at 256 × 256.** On an Apple M4 Max it took **204 µs**, ahead of FFTW at **223 µs** and our row shift at **267 µs**. FFTW won at 128 × 128 and 512 × 512.
 
-[**Try the interactive demo →**](https://shmulc8.github.io/alman-dft/index.html) · [Run the benchmark](#run-it) · [Reproduce the tables](BENCHMARKS.md)
+[**Try the interactive demo →**](https://shmulc8.github.io/alman-dft/index.html#demo) · [Run the benchmark](#run-it) · [Reproduce the tables](BENCHMARKS.md)
 
 ## Why try this?
 
@@ -26,7 +26,7 @@ The row shift initially beat our Homebrew FFTW at 256 × 256. [Changing one FFTW
 
 **Row shift** (`stream`). Run an FFT down each column, rotate frequency row $k$ right by $k$ places, then run an inverse FFT down each column. On a 4 × 4 grid, row 1 goes from `[a b c d]` to `[d a b c]`. Column 0 now draws from columns `0, 3, 2, 1`. With phase factors and a transpose, [this gives the 2D DFT](https://hexagonmath.org/pdf/2612.12732v1#page=22).
 
-**Folded circuit** (`folded`). To save gates, the paper lets several transforms share intermediate calculations. We test this with a grid and a reversed copy. The first output is correct, but some of its signal leaks into the second. [Switch **Correction** off](https://shmulc8.github.io/alman-dft/index.html) to see the interference. With correction, this circuit took **38.3 ms** at 256 × 256.
+**Folded circuit** (`folded`). To save gates, the paper lets several transforms share intermediate calculations. We test this with a grid and a reversed copy. The first output is correct, but some of its signal leaks into the second. [Switch **Correction** off](https://shmulc8.github.io/alman-dft/index.html#inside) to see the interference. With correction, this circuit took **38.3 ms** at 256 × 256.
 
 Both compute every DFT output. The row shift still takes $O(N\log N)$ work for $N$ total samples. We left out the paper’s full recursive construction.
 
@@ -113,7 +113,7 @@ That’s the 2D DFT coefficient for frequency $(v,u)$. The transpose puts the tw
 
 `run N` computes a one-dimensional, unnormalized forward DFT. `pair M` computes a two-dimensional transform with $M^2$ samples, with the first index varying fastest. Both accept `--input FILE` or `--input -` for whitespace-separated real/imaginary pairs. `--dump` writes the output pairs to stdout and diagnostics to stderr. Large cases skip direct summation and say so. Use `alman_bench` to check these against FFTW.
 
-To run the demo offline, open `docs/index.html` in a browser. Turn **Row shift** off to skip the rotation. Turn **Correction** off to see the two copies interfere. The browser evaluates the leakage independently in a Fourier basis. **Save this signal** exports the exact complex samples for `--input`. The CLI uses a different random signal by default.
+To run the demo offline, open `docs/index.html` in a browser. Choose **Skip the row shift** and compare the original image with the one rebuilt from its frequencies. Restore the shift, expand **See the row shift and check the numbers**, then turn **Correction** off to see the two copies interfere. The browser evaluates the leakage independently in a Fourier basis. **Save this signal** exports the exact complex samples for `--input`. The CLI uses a different random signal by default.
 
 </details>
 

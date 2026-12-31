@@ -205,3 +205,55 @@ footer { margin:28px 0 38px;color:var(--sub) }
   #download { margin-bottom:10px }
   footer { font-size:12px }
 }
+
+.try { display:inline-block;margin-top:17px;font-size:16px;color:var(--accent);font-weight:600 }
+.try span { padding-left:.3em }
+.intro strong { color:var(--ink) }
+#demo { scroll-margin:8px }
+.stage { margin-top:0; padding-bottom:24px }
+.pair { display:grid;grid-template-columns:minmax(0,1fr) 16% minmax(0,1fr);align-items:center;justify-items:center;max-width:670px;margin:24px auto 22px }
+.pair figure { max-width:260px }
+.pair .arrow { margin:0 0 34px;color:var(--muted) }
+.pair figcaption, .inside-panel figcaption { justify-content:center;text-align:center }
+.pair figcaption { font-size:16px;line-height:1.25;letter-spacing:-.02em }
+.pair canvas { border-radius:8px }
+.off #rebuilt { box-shadow:0 0 0 2px var(--bad) }
+.actions { display:flex;align-items:center;justify-content:center;gap:18px;border-top:1px solid #344b53;padding-top:20px }
+.actions button { min-height:44px;font:600 16px/1.25 "Helvetica Neue",Helvetica,Arial,sans-serif }
+#shift { background:var(--mint);color:var(--panel);padding:12px 24px;border-radius:7px }
+#shift:hover { background:#adffda }
+.off #shift { background:var(--bad) }
+.off #shift:hover { background:#ffceb4 }
+#shuffle { color:var(--muted);padding:10px }
+#shuffle:hover { background:#15323a;color:white }
+#shuffle span { color:var(--mint) }
+#explain { font-size:16px;color:#c4d9dc;max-width:62ch;text-align:center;line-height:1.45;margin:14px auto 0;min-height:2.9em }
+.demo-note { font-size:14px;margin:14px 0 0 }
+#inside,.extra details { margin-top:22px }
+#inside { border-bottom:none }
+.inside-panel { background:var(--panel);color:white;margin-top:16px;border-radius:12px;padding:8px 28px 0 }
+.inside-panel .plots { grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6% }
+#inside.off #err { color:var(--bad) }
+#inside .side { max-width:100% }
+#inside .controls { margin-top:16px }
+.extra details { margin:0 }
+#native { margin-top:0;border-top:none }
+@media(max-width:600px) {
+  .pair { margin:22px auto 18px;grid-template-columns:minmax(0,1fr) 10% minmax(0,1fr) }
+  .pair figcaption { font-size:clamp(12px,3.45vw,16px) }
+  .pair .arrow { font-size:19px;margin:0 0 24px }
+  .stage { padding-bottom:17px }
+  .actions { gap:6px;justify-content:space-between;padding-top:14px;flex-wrap:wrap }
+  .actions button { font-size:clamp(13px,3.65vw,16px) }
+  #shift { padding:10px 11px }
+  #shuffle { padding:6px 0 }
+  #shuffle span { font-size:17px }
+  #explain { font-size:14px;text-align:left;margin-top:10px;min-height:4.35em }
+  #inside,.extra details { margin-top:14px }
+  #inside summary,.extra summary { font-size:16px;line-height:1.4 }
+  .inside-panel { padding:0 12px }
+  .inside-panel .plots { column-gap:4% }
+  .inside-panel figcaption { font-size:11px;margin-top:10px;min-height:2.4em;line-height:1.2 }
+  .intro { padding-bottom:18px }
+  .intro p { font-size:15px }
+}
